@@ -45,6 +45,10 @@ class Trainer:
         self.model = create_model(self.config, data_loader.dataset.char_map)
         logging.info(f'{self.model}\n')
         self.model.to(self.config.device)
+        
+        # Move Recognizer to CPU to save GPU memory (does not affect GAN quality)
+        self.model.R.to('cpu')
+        logging.info('Recognizer moved to CPU for memory optimization')
 
         self.word_map = WordMap(data_loader.dataset.char_map)
 
@@ -109,7 +113,10 @@ class Trainer:
 
         # Generator loss will be determined by the evaluation of generated image by discriminator and recognizer
         pred_D_fake = self.model.D(self.model.fake_img)
-        pred_R_fake = self.model.R(self.model.fake_img).permute(1, 0, 2)  # [w, b, num_chars]
+        
+        # Move fake_img to CPU for Recognizer
+        fake_img_cpu = self.model.fake_img.cpu()
+        pred_R_fake = self.model.R(fake_img_cpu).permute(1, 0, 2)  # [w, b, num_chars]
 
         self.loss_G = self.G_criterion(pred_D_fake)
         self.loss_R_fake = self.R_criterion(pred_R_fake, self.model.fake_y,
@@ -147,6 +154,10 @@ class Trainer:
 
         self.G_optimizer.step()
         self.G_optimizer.zero_grad()
+        
+        # Clear MPS cache to prevent memory fragmentation
+        if torch.backends.mps.is_available():
+            torch.mps.empty_cache()
 
     def optimize_D_R(self):
         """Completes forward, backward, and optimize for D and R"""
@@ -163,8 +174,9 @@ class Trainer:
         self.loss_D_real = self.D_criterion(pred_D_real, 'real')
         self.loss_D = self.loss_D_fake + self.loss_D_real
 
-        # recognizer
-        self.pred_R_real = self.model.R(self.real_img).permute(1, 0, 2)  # [w, b, num_chars]
+        # recognizer (move to CPU since R is on CPU)
+        real_img_cpu = self.real_img.cpu()
+        self.pred_R_real = self.model.R(real_img_cpu).permute(1, 0, 2)  # [w, b, num_chars]
         self.loss_R_real = self.R_criterion(self.pred_R_real, self.real_y,
                                             torch.ones(self.pred_R_real.size(1)).int() * self.pred_R_real.size(0),
                                             self.real_y_lens)
@@ -178,6 +190,10 @@ class Trainer:
         self.R_optimizer.step()
         self.D_optimizer.zero_grad()
         self.R_optimizer.zero_grad()
+        
+        # Clear MPS cache to prevent memory fragmentation
+        if torch.backends.mps.is_available():
+            torch.mps.empty_cache()
 
     def train(self):
         logging.info(f' Training '.center(self.terminal_width, '*'))
@@ -237,7 +253,9 @@ class Trainer:
             # Print Recognizer prediction for 4 (or batch size) fake images from last batch
             logging.info('Recognizer predictions for fake images:')
             labels = self.word_map.decode(self.model.fake_y[:num_imgs].cpu().numpy())
-            preds_R_fake = self.model.R(self.model.fake_img).permute(1, 0, 2).max(2)[1].permute(1, 0)
+            # Move fake_img to CPU for Recognizer prediction
+            fake_img_cpu = self.model.fake_img.cpu()
+            preds_R_fake = self.model.R(fake_img_cpu).permute(1, 0, 2).max(2)[1].permute(1, 0)
             preds = self.word_map.recognizer_decode(preds_R_fake[:num_imgs].cpu().numpy())
             max_len_label = max([len(i) for i in labels])
             for lab, pred in zip(labels, preds):

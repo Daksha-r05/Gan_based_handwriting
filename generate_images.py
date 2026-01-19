@@ -82,11 +82,38 @@ if __name__ == "__main__":
     with open(f'{char_map_path}', 'rb') as f:
         char_map = pkl.load(f)
 
+    # Process word_list: split multi-word strings and filter characters not in char_map
+    if word_list is not None:
+        flat_word_list = []
+        for word in word_list:
+            # Split by whitespace in case user quoted a whole sentence
+            words = word.split()
+            for w in words:
+                # Filter out characters not in char_map to avoid KeyError
+                filtered_w = "".join([c for c in w if c in char_map])
+                if filtered_w:
+                    flat_word_list.append(filtered_w)
+        word_list = flat_word_list if flat_word_list else None
+
     config = Config
     generator = ImgGenerator(checkpt_path=checkpoint_path, config=config, char_map=char_map)
     generated_imgs, _, word_labels = generator.generate(num_imgs, word_list)
 
+    # Save clean handwriting images without matplotlib graphs
+    from PIL import Image
+    import numpy as np
+    
     for label, img in zip(word_labels, generated_imgs):
-        plt.imshow(img, cmap='gray')
-        plt.title(label)
-        plt.show()
+        # Denormalize image from [-1, 1] to [0, 255]
+        img_denorm = ((img + 1) / 2 * 255).astype(np.uint8)
+        
+        # Invert colors: white background, black text
+        img_denorm = 255 - img_denorm
+        
+        # Convert to PIL Image
+        pil_img = Image.fromarray(img_denorm)
+        
+        # Save with word label as filename
+        filename = f"{label}.png"
+        pil_img.save(filename)
+        print(f"Saved: {filename}")
