@@ -17,20 +17,47 @@
 
     <nav class="glass-nav">
         <div class="container">
-            <h1 class="logo">Scrabble<span>GAN</span></h1>
+            <h1 class="logo">Script<span>GAN</span></h1>
         </div>
     </nav>
 
     <main class="container">
         <header class="hero">
             <h2>Transform Text into <span>Artistic Handwriting</span></h2>
-            <p>Experience the power of Conditional GANs. Generate unique, realistic handwriting from any text input.</p>
+            <p>Generate unique and realistic handwriting from any text input using GAN and RNN techniques.</p>
         </header>
 
         <section class="generator-card glass">
             <div class="card-header">
                 <h3>Generate Your Script</h3>
-                <p>Enter a word or phrase to see the AI in action.</p>
+                <p>Choose a model and enter text to see the AI in action.</p>
+            </div>
+
+            <!-- Model Selection -->
+            <div class="model-selection">
+                <label class="model-label">Select Generation Model</label>
+                <div class="model-options">
+                    <div class="model-option">
+                        <input type="radio" id="model-scrabblegan" name="model" value="scrabblegan" checked>
+                        <label for="model-scrabblegan" class="model-card">
+
+                            <div class="model-info">
+                                <h4>ScriptGAN</h4>
+                                <p>GAN-based Word-Level Generation</p>
+                            </div>
+                        </label>
+                    </div>
+                    <div class="model-option">
+                        <input type="radio" id="model-rnn" name="model" value="rnn">
+                        <label for="model-rnn" class="model-card">
+
+                            <div class="model-info">
+                                <h4>RNN Synthesis</h4>
+                                <p>LSTM-based continuous writing</p>
+                            </div>
+                        </label>
+                    </div>
+                </div>
             </div>
 
             <div class="input-group">
@@ -56,6 +83,18 @@
                 <span class="btn-text">Generate Handwriting</span>
                 <span class="loader"></span>
             </button>
+
+            <!-- Batch Generation Controls -->
+            <div class="batch-controls">
+                <div class="batch-input-group">
+                    <label for="batch-count">Batch Count (1-100)</label>
+                    <input type="number" id="batch-count" value="50" min="1" max="100">
+                </div>
+                <button id="batch-download-btn" class="secondary-btn">
+                    <span class="btn-text">Download Batch (ZIP)</span>
+                    <span class="loader"></span>
+                </button>
+            </div>
         </section>
 
         <section id="results-section" class="results-grid">
@@ -73,7 +112,7 @@
     </main>
 
     <footer class="footer">
-        <p>&copy; 2026 ScrabbleGAN AI Research. All rights reserved.</p>
+        <p>&copy; 2026 ScriptGAN AI Research. All rights reserved.</p>
     </footer>
 
     <script src="main.js"></script>
